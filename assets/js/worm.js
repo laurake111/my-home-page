@@ -6,7 +6,8 @@ const scoreDisplay = document.querySelector("#worm-score");
 const statusDisplay = document.querySelector("#worm-status");
 
 const gridSize = 14;
-const cellSize = board.width / gridSize;
+const boardSize = board.width;
+const cellSize = boardSize / gridSize;
 const directions = {
   up: { x: 0, y: -1 },
   down: { x: 0, y: 1 },
@@ -45,10 +46,17 @@ function dot(x, y, radius, color) {
   context.fill();
 }
 
+function ellipse(x, y, width, height, color) {
+  context.fillStyle = color;
+  context.beginPath();
+  context.ellipse(x, y, width, height, 0, 0, Math.PI * 2);
+  context.fill();
+}
+
 function draw() {
-  context.fillStyle = "#f6edfc";
-  context.fillRect(0, 0, board.width, board.height);
-  context.fillStyle = "#ebdff5";
+  context.fillStyle = "#fbf6ff";
+  context.fillRect(0, 0, boardSize, boardSize);
+  context.fillStyle = "#eee2f8";
   for (let row = 0; row < gridSize; row++) {
     for (let column = row % 2; column < gridSize; column += 2) {
       context.fillRect(column * cellSize, row * cellSize, cellSize, cellSize);
@@ -57,31 +65,51 @@ function draw() {
 
   if (frog) {
     const x = (frog.x + 0.5) * cellSize;
-    const y = (frog.y + 0.56) * cellSize;
+    const y = (frog.y + 0.58) * cellSize;
     const outline = "#294c36";
-    const green = "#77ba62";
-    dot(x, y, 9.5, outline);
+    const green = "#91cd70";
+    ellipse(x, y + 7, 9, 2, "#65456930");
+    ellipse(x, y - 0.5, 10, 8, outline);
     for (const side of [-1, 1]) {
-      dot(x + side * 5, y - 6, 5.3, outline);
+      dot(x + side * 5.3, y - 6.5, 4.8, outline);
+      dot(x + side * 5.3, y - 6.5, 3.6, green);
     }
-    dot(x, y, 8, green);
+    ellipse(x, y - 0.5, 8.8, 6.8, green);
     for (const side of [-1, 1]) {
-      dot(x + side * 5, y - 6, 4, green);
-      dot(x + side * 5, y - 6, 2.4, "#fff9eb");
-      dot(x + side * 5, y - 6, 1.2, "#293c2e");
-      dot(x + side * 5, y + 1, 1.5, "#f3a4b4");
+      dot(x + side * 5.3, y - 6.5, 2.5, "#fff9eb");
+      dot(x + side * 5.3, y - 6.5, 1.4, outline);
+      ellipse(x + side * 5.5, y + 1.2, 1.8, 1, "#f6a7b8");
     }
+    smile(x, y, outline);
   }
 
   for (const segment of worm.slice().reverse()) {
     const x = (segment.x + 0.5) * cellSize;
     const y = (segment.y + 0.5) * cellSize;
-    dot(x, y, 10.5, sameCell(segment, worm[0]) ? "#d879a6" : "#e8a1c1");
+    const isHead = sameCell(segment, worm[0]);
+    ellipse(x, y + 8, 9, 2.5, "#65456930");
+    dot(x, y, isHead ? 11 : 10.5, "#953b6a");
+    dot(x, y, isHead ? 9.7 : 9.2, isHead ? "#f294be" : "#eea9ce");
+    if (!isHead) ellipse(x - 1.5, y - 4, 4, 1.7, "#ffd2e7");
   }
   const headX = (worm[0].x + 0.5) * cellSize;
   const headY = (worm[0].y + 0.5) * cellSize;
-  dot(headX - 3.3, headY - 1.5, 1.5, "#45283f");
-  dot(headX + 3.3, headY - 1.5, 1.5, "#45283f");
+  for (const side of [-1, 1]) {
+    dot(headX + side * 3.7, headY - 2, 1.8, "#45283f");
+    dot(headX + side * 3.7 - 0.4, headY - 2.6, 0.55, "#fff8fc");
+    ellipse(headX + side * 6, headY + 1.5, 1.8, 1, "#ffcee4");
+  }
+  smile(headX, headY + 0.5, "#71345a");
+}
+
+function smile(x, y, color) {
+  context.strokeStyle = color;
+  context.lineWidth = 0.9;
+  context.lineCap = "round";
+  context.beginPath();
+  context.moveTo(x - 2, y + 2);
+  context.quadraticCurveTo(x, y + 4.5, x + 2, y + 2);
+  context.stroke();
 }
 
 function reset(initialDirection = directions.right) {
@@ -159,6 +187,10 @@ function steer(next) {
 }
 
 if (context) {
+  const pixelScale = Math.max(3, Math.ceil(window.devicePixelRatio || 1));
+  board.width = boardSize * pixelScale;
+  board.height = boardSize * pixelScale;
+  context.scale(pixelScale, pixelScale);
   reset();
   startButton.addEventListener("click", () => {
     if (timer !== undefined) {
